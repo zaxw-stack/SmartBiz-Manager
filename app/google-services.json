@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "197236848129",
+    "project_id": "smartbiz-ddd80",
+    "storage_bucket": "smartbiz-ddd80.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:197236848129:android:2538aa281c4461003f7200",
+        "android_client_info": {
+          "package_name": "com.example.smartbizmanager"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCeXcBCDHxWgPVUNsKMAYKbhSg-gj-TbeY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

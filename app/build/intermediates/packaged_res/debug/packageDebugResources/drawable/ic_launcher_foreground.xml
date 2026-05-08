@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8 8,3.59 8,8 -3.59,8 -8,8zM16.59,7.58L10,14.17l-2.59,-2.58L6,13l4,4 8,-8L16.59,7.58z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="2"
+                android:startY="12"
+                android:endX="22"
+                android:endY="12"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF0080FF" />
+                <item android:offset="1" android:color="#FF8000FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Simple representation of the "speed lines" on the left -->
+    <path
+        android:pathData="M1,9h4v2H1zM3,12h3v2H3zM2,15h4v2H2z"
+        android:fillColor="#FF0080FF" />
+</vector>

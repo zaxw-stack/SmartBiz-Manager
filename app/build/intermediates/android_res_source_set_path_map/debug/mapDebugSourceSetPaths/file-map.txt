@@ -1,0 +1,9 @@
+com.example.smartbiz.app-pngs-0 C:\Users\ASA AMERICAN\AndroidStudioProjects\BizTracker\app\build\generated\res\pngs\debug
+com.example.smartbiz.app-res-1 C:\Users\ASA AMERICAN\AndroidStudioProjects\BizTracker\app\build\generated\res\processDebugGoogleServices
+com.example.smartbiz.app-updated_navigation_xml-2 C:\Users\ASA AMERICAN\AndroidStudioProjects\BizTracker\app\build\generated\updated_navigation_xml\debug
+com.example.smartbiz.app-packageDebugResources-3 C:\Users\ASA AMERICAN\AndroidStudioProjects\BizTracker\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.example.smartbiz.app-packageDebugResources-4 C:\Users\ASA AMERICAN\AndroidStudioProjects\BizTracker\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.example.smartbiz.app-debug-5 C:\Users\ASA AMERICAN\AndroidStudioProjects\BizTracker\app\build\intermediates\merged_res\debug\mergeDebugResources
+com.example.smartbiz.app-debug-6 C:\Users\ASA AMERICAN\AndroidStudioProjects\BizTracker\app\src\debug\res
+com.example.smartbiz.app-main-7 C:\Users\ASA AMERICAN\AndroidStudioProjects\BizTracker\app\src\main\res
+gradleHome-0 C:\Users\ASA AMERICAN\.gradle
