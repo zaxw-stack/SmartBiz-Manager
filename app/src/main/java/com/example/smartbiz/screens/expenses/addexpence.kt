@@ -25,8 +25,10 @@ import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddExpenseScreen(navController: NavHostController) {
-
+fun AddExpenseScreen(
+    navController: NavHostController,
+    onSuccess: () -> Unit = {}
+) {
     var vendor by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Food & Drinks") }
@@ -82,11 +84,15 @@ fun AddExpenseScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = vendorError != null,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
         if (vendorError != null) {
-            Text(vendorError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth())
+            Text(
+                vendorError!!, color = Color.Red,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -94,7 +100,7 @@ fun AddExpenseScreen(navController: NavHostController) {
         // Category Dropdown
         ExposedDropdownMenuBox(
             expanded = categoryExpanded,
-            onExpandedChange = { categoryExpanded = !categoryExpanded },
+            onExpandedChange = { if (!isLoading) categoryExpanded = !categoryExpanded },
             modifier = Modifier.fillMaxWidth()
         ) {
             OutlinedTextField(
@@ -106,7 +112,8 @@ fun AddExpenseScreen(navController: NavHostController) {
                 modifier = Modifier
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     .fillMaxWidth(),
-                colors = textFieldColors
+                colors = textFieldColors,
+                enabled = !isLoading
             )
             ExposedDropdownMenu(
                 expanded = categoryExpanded,
@@ -140,11 +147,15 @@ fun AddExpenseScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = amountError != null,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
         if (amountError != null) {
-            Text(amountError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth())
+            Text(
+                amountError!!, color = Color.Red,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -159,7 +170,8 @@ fun AddExpenseScreen(navController: NavHostController) {
             trailingIcon = {
                 Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color(0xFF000843))
             },
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -213,7 +225,7 @@ fun AddExpenseScreen(navController: NavHostController) {
                             .addOnSuccessListener {
                                 Log.d("ADD_EXPENSE", "Expense saved")
                                 isLoading = false
-                                navController.popBackStack()
+                                onSuccess()
                             }
                             .addOnFailureListener { e ->
                                 Log.e("ADD_EXPENSE", "Error: ${e.message}")

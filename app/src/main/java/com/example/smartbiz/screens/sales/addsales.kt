@@ -25,8 +25,10 @@ import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddSaleScreen(navController: NavHostController) {
-
+fun AddSaleScreen(
+    navController: NavHostController,
+    onSuccess: () -> Unit = {}
+) {
     var productName by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("") }
     var pricePerUnit by remember { mutableStateOf("") }
@@ -35,7 +37,6 @@ fun AddSaleScreen(navController: NavHostController) {
     var paymentExpanded by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-
     var productError by remember { mutableStateOf<String?>(null) }
     var quantityError by remember { mutableStateOf<String?>(null) }
     var priceError by remember { mutableStateOf<String?>(null) }
@@ -83,11 +84,15 @@ fun AddSaleScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = productError != null,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
         if (productError != null) {
-            Text(productError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth())
+            Text(
+                productError!!, color = Color.Red,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -102,7 +107,8 @@ fun AddSaleScreen(navController: NavHostController) {
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -118,11 +124,15 @@ fun AddSaleScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = quantityError != null,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
         if (quantityError != null) {
-            Text(quantityError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth())
+            Text(
+                quantityError!!, color = Color.Red,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -141,11 +151,15 @@ fun AddSaleScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = priceError != null,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
         if (priceError != null) {
-            Text(priceError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth())
+            Text(
+                priceError!!, color = Color.Red,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -153,7 +167,7 @@ fun AddSaleScreen(navController: NavHostController) {
         // Payment Method Dropdown
         ExposedDropdownMenuBox(
             expanded = paymentExpanded,
-            onExpandedChange = { paymentExpanded = !paymentExpanded },
+            onExpandedChange = { if (!isLoading) paymentExpanded = !paymentExpanded },
             modifier = Modifier.fillMaxWidth()
         ) {
             OutlinedTextField(
@@ -165,7 +179,8 @@ fun AddSaleScreen(navController: NavHostController) {
                 modifier = Modifier
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     .fillMaxWidth(),
-                colors = textFieldColors
+                colors = textFieldColors,
+                enabled = !isLoading
             )
             ExposedDropdownMenu(
                 expanded = paymentExpanded,
@@ -198,7 +213,11 @@ fun AddSaleScreen(navController: NavHostController) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Total Amount:", fontWeight = FontWeight.Bold, color = Color(0xFF000843))
-                    Text("KES ${"%.2f".format(total)}", fontWeight = FontWeight.Bold, color = Color(0xFF000843))
+                    Text(
+                        "KES ${"%.2f".format(total)}",
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF000843)
+                    )
                 }
             }
         }
@@ -216,7 +235,7 @@ fun AddSaleScreen(navController: NavHostController) {
             Spacer(modifier = Modifier.height(8.dp))
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -263,7 +282,7 @@ fun AddSaleScreen(navController: NavHostController) {
                             .addOnSuccessListener {
                                 Log.d("ADD_SALE", "Sale recorded")
                                 isLoading = false
-                                navController.popBackStack()
+                                onSuccess()
                             }
                             .addOnFailureListener { e ->
                                 Log.e("ADD_SALE", "Error: ${e.message}")

@@ -22,14 +22,15 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
 @Composable
-fun AddCustomerScreen(navController: NavHostController) {
-
+fun AddCustomerScreen(
+    navController: NavHostController,
+    onSuccess: () -> Unit = {}
+) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-
     var nameError by remember { mutableStateOf<String?>(null) }
     var phoneError by remember { mutableStateOf<String?>(null) }
 
@@ -73,11 +74,15 @@ fun AddCustomerScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = nameError != null,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
         if (nameError != null) {
-            Text(nameError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth())
+            Text(
+                nameError!!, color = Color.Red,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -96,11 +101,15 @@ fun AddCustomerScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = phoneError != null,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
         if (phoneError != null) {
-            Text(phoneError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth())
+            Text(
+                phoneError!!, color = Color.Red,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -115,7 +124,8 @@ fun AddCustomerScreen(navController: NavHostController) {
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -168,7 +178,7 @@ fun AddCustomerScreen(navController: NavHostController) {
                             .addOnSuccessListener {
                                 Log.d("ADD_CUSTOMER", "Customer saved")
                                 isLoading = false
-                                navController.popBackStack()
+                                onSuccess()
                             }
                             .addOnFailureListener { e ->
                                 Log.e("ADD_CUSTOMER", "Error: ${e.message}")

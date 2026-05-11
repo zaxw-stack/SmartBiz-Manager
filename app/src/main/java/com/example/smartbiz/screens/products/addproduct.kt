@@ -23,8 +23,10 @@ import com.google.firebase.firestore.FirebaseFirestore
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddProductScreen(navController: NavHostController) {
-
+fun AddProductScreen(
+    navController: NavHostController,
+    onSuccess: () -> Unit = {}
+) {
     var name by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var stock by remember { mutableStateOf("") }
@@ -32,7 +34,6 @@ fun AddProductScreen(navController: NavHostController) {
     var categoryExpanded by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-
     var nameError by remember { mutableStateOf<String?>(null) }
     var priceError by remember { mutableStateOf<String?>(null) }
     var stockError by remember { mutableStateOf<String?>(null) }
@@ -79,11 +80,15 @@ fun AddProductScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = nameError != null,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
         if (nameError != null) {
-            Text(nameError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth())
+            Text(
+                nameError!!, color = Color.Red,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -102,11 +107,15 @@ fun AddProductScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = priceError != null,
-            colors = textFieldColors
+            colors = textFieldColors,
+            enabled = !isLoading
         )
         if (priceError != null) {
-            Text(priceError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth())
+            Text(
+                priceError!!, color = Color.Red,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -114,7 +123,7 @@ fun AddProductScreen(navController: NavHostController) {
         // Category Dropdown
         ExposedDropdownMenuBox(
             expanded = categoryExpanded,
-            onExpandedChange = { categoryExpanded = !categoryExpanded },
+            onExpandedChange = { if (!isLoading) categoryExpanded = !categoryExpanded },
             modifier = Modifier.fillMaxWidth()
         ) {
             OutlinedTextField(
@@ -126,7 +135,8 @@ fun AddProductScreen(navController: NavHostController) {
                 modifier = Modifier
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     .fillMaxWidth(),
-                colors = textFieldColors
+                colors = textFieldColors,
+                enabled = !isLoading
             )
             ExposedDropdownMenu(
                 expanded = categoryExpanded,
@@ -161,11 +171,15 @@ fun AddProductScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 isError = stockError != null,
-                colors = textFieldColors
+                colors = textFieldColors,
+                enabled = !isLoading
             )
             if (stockError != null) {
-                Text(stockError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.fillMaxWidth())
+                Text(
+                    stockError!!, color = Color.Red,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
             Spacer(modifier = Modifier.height(32.dp))
         } else {
@@ -227,7 +241,7 @@ fun AddProductScreen(navController: NavHostController) {
                             .addOnSuccessListener {
                                 Log.d("ADD_PRODUCT", "Product saved")
                                 isLoading = false
-                                navController.popBackStack()
+                                onSuccess()
                             }
                             .addOnFailureListener { e ->
                                 Log.e("ADD_PRODUCT", "Error: ${e.message}")

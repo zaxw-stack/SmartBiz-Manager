@@ -80,7 +80,7 @@ fun AppNavHost(
         // Register Screen
         composable(ROUTES_REGISTER) {
             RegisterScreen(
-                onRegisterClick = { bizname, name, email, password, onError ->
+                onRegisterClick = { bizname, name, email, password, onResult ->
                     auth.createUserWithEmailAndPassword(email, password)
                         .addOnSuccessListener {
                             val uid = auth.currentUser?.uid ?: return@addOnSuccessListener
@@ -96,20 +96,20 @@ fun AppNavHost(
                                 .document(uid)
                                 .set(userData)
                                 .addOnSuccessListener {
-                                    navController.navigate(ROUTES_DASHBOARD) {
-                                        popUpTo(ROUTES_REGISTER) { inclusive = true }
-                                    }
+                                    onResult(null) // triggers success in RegisterScreen
                                 }
                                 .addOnFailureListener { e ->
-                                    onError(e.message ?: "Failed to save profile")
+                                    onResult(e.message ?: "Failed to save profile")
                                 }
                         }
                         .addOnFailureListener { e ->
-                            onError(e.message ?: "Registration failed")
+                            onResult(e.message ?: "Registration failed")
                         }
                 },
                 onBackToLoginClick = {
-                    navController.navigate(ROUTES_LOGIN)
+                    navController.navigate(ROUTES_LOGIN) {
+                        popUpTo(ROUTES_REGISTER) { inclusive = true }
+                    }
                 }
             )
         }
@@ -143,16 +143,44 @@ fun AppNavHost(
             ReportsScreen(navController)
         }
         composable(Routes.ROUTES_ADDCUSTOMER) {
-            AddCustomerScreen(navController)
+            AddCustomerScreen(
+                navController = navController,
+                onSuccess = {
+                    navController.navigate(ROUTES_CUSTOMERS) {
+                        popUpTo(Routes.ROUTES_ADDCUSTOMER) { inclusive = true }
+                    }
+                }
+            )
         }
         composable(Routes.ROUTES_ADDPRODUCT) {
-            AddProductScreen(navController)
+            AddProductScreen(
+                navController = navController,
+                onSuccess = {
+                    navController.navigate(ROUTES_PRODUCTS) {
+                        popUpTo(Routes.ROUTES_ADDPRODUCT) { inclusive = true }
+                    }
+                }
+            )
         }
         composable(Routes.ROUTES_ADDSALE) {
-            AddSaleScreen(navController)
+            AddSaleScreen(
+                navController = navController,
+                onSuccess = {
+                    navController.navigate(ROUTES_SALES) {
+                        popUpTo(Routes.ROUTES_ADDSALE) { inclusive = true }
+                    }
+                }
+            )
         }
         composable(Routes.ROUTES_ADDEXPENSE) {
-            AddExpenseScreen(navController)
+            AddExpenseScreen(
+                navController = navController,
+                onSuccess = {
+                    navController.navigate(ROUTES_EXPENSES) {
+                        popUpTo(Routes.ROUTES_ADDEXPENSE) { inclusive = true }
+                    }
+                }
+            )
         }
         composable(Routes.ROUTES_ADDCHOICE) {
             AddChoiceScreen(navController)

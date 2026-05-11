@@ -20,8 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -30,13 +31,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.smartbiz.R
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
-import com.example.smartbiz.R
-import androidx.compose.ui.res.stringResource
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
 
 @Composable
 fun LoginScreen(
@@ -57,6 +59,16 @@ fun LoginScreen(
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
 
+    val textFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Color(0xFF000843),
+        unfocusedTextColor = Color(0xFF000843),
+        focusedBorderColor = Color(0xFF000843),
+        unfocusedBorderColor = Color.LightGray,
+        cursorColor = Color(0xFF000843),
+        focusedLabelColor = Color(0xFF000843),
+        unfocusedLabelColor = Color.Gray
+    )
+
     // Google Sign-In launcher
     val googleSignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -68,27 +80,73 @@ fun LoginScreen(
                 val account = task.getResult(ApiException::class.java)
                 val credential = GoogleAuthProvider.getCredential(account.idToken, null)
                 isLoading = true
+                errorMessage = null
                 FirebaseAuth.getInstance().signInWithCredential(credential)
-                    .addOnSuccessListener {
-                        isLoading = false
-                        onGoogleSignInClick()
+                    .addOnSuccessListener { authResult ->
+                        val user = authResult.user
+                        if (user != null) {
+                            // Check if profile exists in Firestore
+                            val userDoc = FirebaseFirestore.getInstance()
+                                .collection("users")
+                                .document(user.uid)
+                            userDoc.get()
+                                .addOnSuccessListener { doc ->
+                                    if (!doc.exists()) {
+                                        // New Google user — create profile
+                                        val userData = hashMapOf(
+                                            "uid" to user.uid,
+                                            "bizname" to (user.displayName ?: "My Business"),
+                                            "fullname" to (user.displayName ?: ""),
+                                            "email" to (user.email ?: ""),
+                                            "createdAt" to FieldValue.serverTimestamp()
+                                        )
+                                        userDoc.set(userData)
+                                            .addOnSuccessListener {
+                                                isLoading = false
+                                                onGoogleSignInClick()
+                                            }
+                                            .addOnFailureListener {
+                                                // Profile save failed but still navigate
+                                                isLoading = false
+                                                onGoogleSignInClick()
+                                            }
+                                    } else {
+                                        // Existing user — navigate directly
+                                        isLoading = false
+                                        onGoogleSignInClick()
+                                    }
+                                }
+                                .addOnFailureListener {
+                                    // Firestore check failed — still navigate
+                                    isLoading = false
+                                    onGoogleSignInClick()
+                                }
+                        } else {
+                            isLoading = false
+                            onGoogleSignInClick()
+                        }
                     }
                     .addOnFailureListener { e ->
                         isLoading = false
                         errorMessage = e.message ?: "Google sign-in failed"
                     }
             } catch (e: ApiException) {
-                errorMessage = "Google sign-in failed: ${e.message}"
+                isLoading = false
+                errorMessage = when (e.statusCode) {
+                    12501 -> "Google sign-in was cancelled."
+                    12500 -> "Google sign-in failed. Check your internet connection."
+                    else -> "Google sign-in failed. Please try again."
+                }
             }
         }
     }
 
-    val googleClientEmailId = if (isPreview) "" else stringResource(R.string.default_web_client_id)
+    val googleClientId = if (isPreview) "" else stringResource(R.string.default_web_client_id)
 
     fun launchGoogleSignIn() {
         if (isPreview) return
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(googleClientEmailId)
+            .requestIdToken(googleClientId)
             .requestEmail()
             .build()
         val googleSignInClient = GoogleSignIn.getClient(context, gso)
@@ -112,7 +170,6 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
             // Branding
             Text(
                 text = "SmartBiz",
@@ -166,24 +223,22 @@ fun LoginScreen(
                                 "Invalid email" else null
                             errorMessage = null
                         },
-                        label = { Text("Email", color = Color.Gray) },
+                        label = { Text("Email") },
                         leadingIcon = {
                             Icon(Icons.Default.Email, contentDescription = null, tint = Color(0xFF000843))
                         },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         isError = emailError != null,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color(0xFF000843),
-                            unfocusedTextColor = Color(0xFF000843),
-                            focusedBorderColor = Color(0xFF000843),
-                            unfocusedBorderColor = Color.LightGray,
-                            cursorColor = Color(0xFF000843)
-                        )
+                        colors = textFieldColors,
+                        enabled = !isLoading
                     )
                     if (emailError != null) {
-                        Text(emailError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth())
+                        Text(
+                            emailError!!, color = Color.Red,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -196,7 +251,7 @@ fun LoginScreen(
                             passwordError = if (it.length < 6) "Password too short" else null
                             errorMessage = null
                         },
-                        label = { Text("Password", color = Color.Gray) },
+                        label = { Text("Password") },
                         leadingIcon = {
                             Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF000843))
                         },
@@ -213,17 +268,15 @@ fun LoginScreen(
                             }
                         },
                         isError = passwordError != null,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color(0xFF000843),
-                            unfocusedTextColor = Color(0xFF000843),
-                            focusedBorderColor = Color(0xFF000843),
-                            unfocusedBorderColor = Color.LightGray,
-                            cursorColor = Color(0xFF000843)
-                        )
+                        colors = textFieldColors,
+                        enabled = !isLoading
                     )
                     if (passwordError != null) {
-                        Text(passwordError!!, color = Color.Red, style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth())
+                        Text(
+                            passwordError!!, color = Color.Red,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -240,24 +293,40 @@ fun LoginScreen(
                                 onCheckedChange = { rememberMe = it },
                                 colors = CheckboxDefaults.colors(checkedColor = Color(0xFF000843))
                             )
-                            Text("Remember me", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                            Text(
+                                "Remember me",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.Gray
+                            )
                         }
-                        TextButton(onClick = { onForgotPasswordClick(email) }) {
-                            Text("Forgot Password?", color = Color(0xFF000843),
-                                style = MaterialTheme.typography.bodySmall)
+                        TextButton(
+                            onClick = { onForgotPasswordClick(email) },
+                            enabled = !isLoading
+                        ) {
+                            Text(
+                                "Forgot Password?",
+                                color = Color(0xFF000843),
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
 
-                    // Firebase error message
+                    // Error message
                     if (errorMessage != null) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = errorMessage!!,
-                            color = Color.Red,
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = errorMessage!!,
+                                color = Color.Red,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(12.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -272,14 +341,23 @@ fun LoginScreen(
                             if (emailError == null && passwordError == null) {
                                 isLoading = true
                                 errorMessage = null
-                                FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password)
+                                FirebaseAuth.getInstance()
+                                    .signInWithEmailAndPassword(email, password)
                                     .addOnSuccessListener {
                                         isLoading = false
                                         onLoginSuccess()
                                     }
                                     .addOnFailureListener { e ->
                                         isLoading = false
-                                        errorMessage = e.message ?: "Login failed"
+                                        errorMessage = when {
+                                            e.message?.contains("password") == true ->
+                                                "Incorrect password. Please try again."
+                                            e.message?.contains("no user") == true ->
+                                                "No account found with this email."
+                                            e.message?.contains("blocked") == true ->
+                                                "Too many attempts. Try again later."
+                                            else -> e.message ?: "Login failed. Please try again."
+                                        }
                                     }
                             }
                         },
@@ -291,9 +369,18 @@ fun LoginScreen(
                         enabled = !isLoading
                     ) {
                         if (isLoading) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp
+                            )
                         } else {
-                            Text("Login", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(
+                                "Login",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
                         }
                     }
 
@@ -318,23 +405,42 @@ fun LoginScreen(
                             .fillMaxWidth()
                             .height(50.dp),
                         shape = RoundedCornerShape(12.dp),
-                        border = ButtonDefaults.outlinedButtonBorder(!isLoading),
                         enabled = !isLoading
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text("G", fontWeight = FontWeight.Black, color = Color(0xFFDB4437), fontSize = 18.sp)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Continue with Google", color = Color(0xFF000843), fontWeight = FontWeight.Medium)
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                color = Color(0xFF000843),
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    "G",
+                                    fontWeight = FontWeight.Black,
+                                    color = Color(0xFFDB4437),
+                                    fontSize = 18.sp
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    "Continue with Google",
+                                    color = Color(0xFF000843),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     // Register Link
-                    TextButton(onClick = onRegisterClick) {
+                    TextButton(
+                        onClick = onRegisterClick,
+                        enabled = !isLoading
+                    ) {
                         Text(
                             text = "Don't have an account? ",
                             color = Color.Gray,
@@ -359,7 +465,7 @@ fun LoginScreenPreview() {
     LoginScreen(
         onLoginSuccess = { },
         onRegisterClick = { },
-        onForgotPasswordClick = { _ -> },
-        onGoogleSignInClick = { },
+        onForgotPasswordClick = { },
+        onGoogleSignInClick = { }
     )
 }

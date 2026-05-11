@@ -26,10 +26,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun RegisterScreen(
-    onRegisterClick: (String, String, String, String, onError: (String) -> Unit) -> Unit,
+    onRegisterClick: (String, String, String, String, onResult: (String?) -> Unit) -> Unit,
     onBackToLoginClick: () -> Unit
 ) {
     var bizname by remember { mutableStateOf("") }
@@ -42,12 +44,15 @@ fun RegisterScreen(
     var confirmPasswordVisible by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var firebaseError by remember { mutableStateOf<String?>(null) }
+    var successMessage by remember { mutableStateOf<String?>(null) }
 
     var biznameError by remember { mutableStateOf<String?>(null) }
     var nameError by remember { mutableStateOf<String?>(null) }
     var emailError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
     var confirmPasswordError by remember { mutableStateOf<String?>(null) }
+
+    val coroutineScope = rememberCoroutineScope()
 
     val textFieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = Color(0xFF000843),
@@ -135,12 +140,15 @@ fun RegisterScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         isError = biznameError != null,
-                        colors = textFieldColors
+                        colors = textFieldColors,
+                        enabled = !isLoading
                     )
                     if (biznameError != null) {
-                        Text(biznameError!!, color = Color.Red,
+                        Text(
+                            biznameError!!, color = Color.Red,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth())
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -160,12 +168,15 @@ fun RegisterScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         isError = nameError != null,
-                        colors = textFieldColors
+                        colors = textFieldColors,
+                        enabled = !isLoading
                     )
                     if (nameError != null) {
-                        Text(nameError!!, color = Color.Red,
+                        Text(
+                            nameError!!, color = Color.Red,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth())
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -186,12 +197,15 @@ fun RegisterScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         isError = emailError != null,
-                        colors = textFieldColors
+                        colors = textFieldColors,
+                        enabled = !isLoading
                     )
                     if (emailError != null) {
-                        Text(emailError!!, color = Color.Red,
+                        Text(
+                            emailError!!, color = Color.Red,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth())
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -221,12 +235,15 @@ fun RegisterScreen(
                             }
                         },
                         isError = passwordError != null,
-                        colors = textFieldColors
+                        colors = textFieldColors,
+                        enabled = !isLoading
                     )
                     if (passwordError != null) {
-                        Text(passwordError!!, color = Color.Red,
+                        Text(
+                            passwordError!!, color = Color.Red,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth())
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -256,17 +273,38 @@ fun RegisterScreen(
                             }
                         },
                         isError = confirmPasswordError != null,
-                        colors = textFieldColors
+                        colors = textFieldColors,
+                        enabled = !isLoading
                     )
                     if (confirmPasswordError != null) {
-                        Text(confirmPasswordError!!, color = Color.Red,
+                        Text(
+                            confirmPasswordError!!, color = Color.Red,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth())
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Firebase error message
+                    // Success Message
+                    if (successMessage != null) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9)),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = successMessage!!,
+                                color = Color(0xFF2E7D32),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(12.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
+                    // Firebase Error Message
                     if (firebaseError != null) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -297,12 +335,22 @@ fun RegisterScreen(
                             confirmPasswordError = if (confirmPassword != password) "Passwords do not match" else null
 
                             if (biznameError == null && nameError == null && emailError == null &&
-                                passwordError == null && confirmPasswordError == null) {
+                                passwordError == null && confirmPasswordError == null
+                            ) {
                                 isLoading = true
                                 firebaseError = null
                                 onRegisterClick(bizname, name, email, password) { error ->
-                                    isLoading = false
-                                    firebaseError = error
+                                    if (error == null) {
+                                        isLoading = false
+                                        successMessage = "Account created! Redirecting to login..."
+                                        coroutineScope.launch {
+                                            delay(1500)
+                                            onBackToLoginClick()
+                                        }
+                                    } else {
+                                        isLoading = false
+                                        firebaseError = error
+                                    }
                                 }
                             }
                         },
